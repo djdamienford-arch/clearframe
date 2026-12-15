@@ -35,7 +35,11 @@ with TemporaryDirectory() as tmp:
     assert existing.read_bytes() == b"keep"
     for name in ("Été arib-std-b67 SDR 2.mp4", "Été smpte2084 SDR.mp4"):
         video, audio, duration = probe(folder / name)
-        assert video["color_transfer"] == "bt709" and audio and duration == 1
+        print(name, video["duration"], video["nb_frames"], duration, audio)
+        assert video["color_transfer"] == "bt709" and audio
+        # Container duration includes AAC padding. Require all 30 video frames.
+        assert int(video["nb_frames"]) == 30 and float(video["duration"]) == 1
+        assert abs(duration - 1) < 0.05
     app.clear()
     assert not app.files
     root.destroy()
