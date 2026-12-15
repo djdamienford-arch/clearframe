@@ -1,0 +1,37 @@
+name: Windows
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch and verify FFmpeg for tests only
+        shell: pwsh
+        run: |
+          curl.exe -fL --retry 3 https://github.com/GyanD/codexffmpeg/releases/download/8.1.2/ffmpeg-8.1.2-full_build.zip -o ffmpeg.zip
+          if ((Get-FileHash ffmpeg.zip).Hash -ne 'B8CDEFAB5F50590A076C27C2B56B0294A0E6154FADED28BA1BA05EBC4F801F57') { throw 'Unexpected FFmpeg checksum' }
+          Expand-Archive ffmpeg.zip -DestinationPath tools
+          "$pwd\tools\ffmpeg-8.1.2-full_build\bin" >> $env:GITHUB_PATH
+      - run: python test_windows.py
+      - run: python -m pip install pyinstaller==6.22.3
+      - run: python -m PyInstaller --onefile --windowed --name Clearframe clearframe_windows.py
+      - name: Launch packaged application
+        shell: pwsh
+        run: |
+          $app = Start-Process .\dist\Clearframe.exe -PassThru
+          Start-Sleep 8
+          if ($app.HasExited -or !(Get-Process Clearframe | Where-Object MainWindowTitle -eq 'Clearframe')) { throw 'Window did not open' }
+          Stop-Process -Name Clearframe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Clearframe-Windows
+          path: dist/Clearframe.exe
+          if-no-files-found: error

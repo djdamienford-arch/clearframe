@@ -1,0 +1,10 @@
+*
+!/.github/
+!/.github/workflows/
+!/.github/workflows/windows.yml
+!/.gitignore
+!/Clearframe.swift
+!/Info.plist
+!/clearframe_windows.py
+!/test_windows.py
+!/README.md
